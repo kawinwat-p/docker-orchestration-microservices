@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  todo-webapp:
+    build: ./todo-webapp
+    container_name: todo-webapp
+    ports:
+      - "3000:3000"
+    networks:
+      - todo-net
+    stdin_open: true
+    tty: true
+
+  todo-service:
+    build: ./todo
+    container_name: todo-service
+    networks:
+      - todo-net
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - redis
+
+  notification-service:
+    build: ./todo-notification
+    container_name: notification-service
+    networks:
+      - todo-net
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - redis
+
+  api-gateway:
+    image: nginx:latest
+    container_name: api-gateway
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - todo-net
+    depends_on:
+      - todo-service
+      - notification-service
+  
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - todo-net
+
+networks:
+  todo-net:
+    driver: bridge
